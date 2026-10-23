@@ -1,0 +1,111 @@
+# Grain engine: build log
+
+Plain notes on what was decided and built in the engine, and why. Newest at
+the bottom. Written to be turned into posts.
+
+Not for posting yet: the name of the Indian food composition dataset. Its
+publisher's permission is still being settled.
+
+---
+
+## Earlier
+
+### Why build an engine at all
+
+ChatGPT gives calorie numbers that sound right and are silently wrong, and it
+can't show where a number came from. Grain grounds an AI on measured food data,
+so every number either comes from a real source or is flagged as a guess.
+
+### Arithmetic belongs in code, not in the model
+
+The live cache had "150 ml milk" logged at 414 kcal (the model said 6 servings
+of 100 ml) and "1 tablespoon ghee" at 876 kcal (a full 100 g). The ghee one was
+marked high confidence, because the model's own cross-check repeated the same
+mistake. Fix: when a weight is stated, the portion is grams divided by 100,
+computed in code. Lesson: a cross-check cannot catch an error both sides make.
+
+### A free tier ran out mid evaluation
+
+A 50 meal evaluation used up Gemini's free daily quota and every call after it
+failed. The engine moved to Groq and became provider pluggable (Groq or OpenAI,
+switched by one setting). On the same meals gpt-oss-120b had a 16.8% median
+calorie error against 19.4% for llama-3.3-70b, with no wild misses. Cost: free.
+
+### The cache was freezing bad numbers
+
+Answers are cached for 7 days and shared across users. Runs made while the USDA
+lookup was down were cached too, so the same meal returned the same wrong
+calories for a week. That is what made the engine look random. Fix: only fully
+grounded runs are cached.
+
+### Indian lab measured data, raw and cooked
+
+Added 525 Indian ingredients measured in a lab. Rice and dal are measured raw,
+but people eat them cooked, and 100 g of cooked rice is about 33 g raw. The
+engine now offers both readings and the model picks the one that matches how
+the meal was described.
+
+## 2026-10-21
+
+### The engine v2 plan
+
+Honest starting point: on "50 g soya chunks blended with 1 potato and 1
+tablespoon besan", ChatGPT said 319 kcal. Grain said 733, because it matched
+"soya chunk curry" and read the tablespoon as a cup.
+Targets for the new engine, scored on a fixed set of real meals:
+
+- weighed meals within 5%
+- home cooked dishes within 15%
+- never off by 2x or more
+- a lower median error than ChatGPT, on calories and on protein
+- an answer in under 9 seconds
+
+## 2026-10-22
+
+### Every run is now recorded
+
+Every Match is saved with each stage's output (how the meal was split, which
+foods were considered, what the model picked), tokens and time. When a user
+edits a portion or swaps a food before logging, that edit is saved next to the
+engine's answer. Every edit is a free, labelled example of the engine being
+wrong. Users are stored as a salted hash, never a name or email.
+
+### Building beside a live app
+
+People from X were already signing up, so the open app could not stop. An
+engine switch now decides who gets which engine: everyone on the current one,
+testers on a new one, a daily cap per user to protect the budget, and one
+setting to turn it off.
+
+## 2026-10-23
+
+### The first recorded meal found two bugs
+
+"100 gm paneer cooked with quarter tablespoon of ghee". 6.4 seconds, about
+2,900 tokens.
+
+- Ghee: the split correctly turned a quarter tablespoon into 3.5 g. The model
+  then rejected the right database match, guessed "1 teaspoon, 45 kcal", and
+  the code ignored the 3.5 g. Correct is about 31 kcal.
+- Paneer: the user said 100 g, and it was still labelled "portion uncertain".
+  Both fixed in code with tests the same morning. The run log paid for itself on
+  its first meal.
+
+### When to pay for a frontier model
+
+The plan is to buy credits for a much stronger model, but only after the
+practice set shows it clearly wins, at a known cost per meal. Repeats are served
+from the cache for free, and a per user daily cap keeps spend predictable.
+
+### The engine gets its own private repository
+
+The engine is the product's edge and holds licensed data, so it lives in its
+own private repo with its own design doc, history and build log. The app keeps
+calling one API that never changes.
+
+### Engine first for the next two weeks
+
+The landing page is done. For the next one to two weeks the work is the
+engine: a practice set of real meals with correct answers, then a scorer, then
+a bake-off of stronger models. The app only gets bug fixes and what the engine
+needs.
