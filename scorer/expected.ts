@@ -67,8 +67,9 @@ function itemRange(item: Item): {
     }
     const [a, b] = lohi(per);
     grams = [a * item.count, b * item.count];
-    // A spoon is a stated amount; an egg, a potato or a katori is a count.
-    exact = item.measure === 'tbsp' || item.measure === 'tsp';
+    // A spoon or a cup is a stated amount; an egg, a potato or a katori is
+    // a count.
+    exact = ['tbsp', 'tsp', 'cup'].includes(item.measure);
   }
   const [k0, k1] = lohi(f.per100.kcal);
   const [p0, p1] = lohi(f.per100.protein);

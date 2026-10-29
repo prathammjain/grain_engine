@@ -146,5 +146,28 @@ faked proved the plumbing end to end; the scoring rules have their own tests,
 including that ChatGPT's 319 kcal for the soya chunk meal passes and the old
 engine's 733 fails as a 2x miss.
 
-Cost: about 3,000 Groq tokens a meal, so roughly 160,000 for a full run. On
+Cost: about 3,000 Groq tokens a meal, so roughly 160,000 for a full run of these 53 meals. On
 Groq's free tier that is most of a day's allowance, shared with the live app.
+
+### Grain goes global
+
+Decided to build for people who train everywhere, not only in India. The
+audience was already athletes and serious lifters, and they are the same
+person in Mumbai, London and Austin: they weigh their food and notice a wrong
+number. Indian food stays a strength, since nothing else handles it well.
+
+What it means for the engine, before any code changes:
+
+- 28 global meals added to the practice set (81 meals now): salmon and
+  quinoa, overnight oats, avocado toast, a Big Mac with fries, a Chipotle
+  burrito, a Starbucks latte, ramen, poke, pad thai, fish and chips. India
+  and global are scored side by side, so neither can hide the other.
+- USDA becomes the backbone. It is far bigger than IFCT: FNDDS alone has
+  thousands of dishes as eaten, with real portion weights. IFCT stays for
+  Indian ingredients, where it is the better source.
+- Chains are their own kind of food, looked up from the chain's published
+  numbers.
+- The user's country will decide the defaults ("milk" is toned in India and
+  2% in the US).
+- Open Food Facts would cover packaged food worldwide, but its licence is
+  share alike, so it is only for lookups until that is settled.

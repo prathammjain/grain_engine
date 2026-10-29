@@ -71,3 +71,12 @@ Deno.test('the 1 tbsp ghee read as 100 g (876 kcal) is a 2x miss', () => {
   const v = judgeKcal(876, expected(meal('w07')).kcal);
   assert(!v.pass && v.twoX);
 });
+
+Deno.test('global meals: a cup is a stated amount, chains use their published numbers', () => {
+  const milk = expected(meal('g05')); // 1 cup whole milk, 244 g
+  assert(milk.weighed);
+  assertAlmostEquals(milk.kcal.mid, 148.8, 0.1);
+  const burrito = expected(meal('g17'));
+  assert(judgeKcal(975, burrito.kcal).pass, 'the sum of Chipotle items should pass');
+  assert(MEALS.filter((m) => m.global).length >= 25);
+});

@@ -159,20 +159,50 @@ function scorecard(rows: Row[], model: string, enginePath: string, waited: numbe
       waited ? `, ${waited} s spent waiting on Groq rate limits` : ''
     }.`,
     '',
-    '| Check | Result | Target |',
-    '| --- | --- | --- |',
-    `| Weighed meals within 5%, calories | ${share(weighed, (r) => r.kcal.pass)} | 90% |`,
-    `| Weighed meals within 5%, protein | ${share(weighed, (r) => r.protein.pass)} | 90% |`,
-    `| Dish meals inside their range, calories | ${share(dishes, (r) => r.kcal.pass)} | 90% |`,
-    `| Dish meals inside their range, protein | ${share(dishes, (r) => r.protein.pass)} | 90% |`,
-    `| Off by 2x or more | ${twoX.length} | 0 |`,
-    `| Median calorie error | ${pct(median(ok.map((r) => r.kcal.error)))} | below ChatGPT |`,
-    `| Median protein error | ${pct(median(ok.map((r) => r.protein.error)))} | below ChatGPT |`,
-    `| Rephrasings that changed the answer | ${pairs.length} | 0 |`,
-    `| Time per meal, median / slowest 5% | ${((median(ms) ?? 0) / 1000).toFixed(1)} s / ${
+    '| Check | India | Global | All | Target |',
+    '| --- | --- | --- | --- | --- |',
+    byRegion(
+      'Weighed meals within 5%, calories',
+      weighed,
+      (g) => share(g, (r) => r.kcal.pass),
+      '90%',
+    ),
+    byRegion(
+      'Weighed meals within 5%, protein',
+      weighed,
+      (g) => share(g, (r) => r.protein.pass),
+      '90%',
+    ),
+    byRegion(
+      'Dish meals inside their range, calories',
+      dishes,
+      (g) => share(g, (r) => r.kcal.pass),
+      '90%',
+    ),
+    byRegion(
+      'Dish meals inside their range, protein',
+      dishes,
+      (g) => share(g, (r) => r.protein.pass),
+      '90%',
+    ),
+    byRegion('Off by 2x or more', twoX, (g) => String(g.length), '0'),
+    byRegion(
+      'Median calorie error',
+      ok,
+      (g) => pct(median(g.map((r) => r.kcal.error))),
+      'below ChatGPT',
+    ),
+    byRegion(
+      'Median protein error',
+      ok,
+      (g) => pct(median(g.map((r) => r.protein.error))),
+      'below ChatGPT',
+    ),
+    `| Rephrasings that changed the answer | | | ${pairs.length} | 0 |`,
+    `| Time per meal, median / slowest 5% | | | ${((median(ms) ?? 0) / 1000).toFixed(1)} s / ${
       ((percentile(ms, 95) ?? 0) / 1000).toFixed(1)
     } s | under ${TARGET_MS / 1000} s |`,
-    `| Groq tokens per meal, median | ${r0(median(ok.map((r) => r.got.tokens)) ?? 0)} | |`,
+    `| Groq tokens per meal, median | | | ${r0(median(ok.map((r) => r.got.tokens)) ?? 0)} | |`,
     '',
   ];
 
@@ -240,6 +270,18 @@ function scorecard(rows: Row[], model: string, enginePath: string, waited: numbe
     );
   }
   return lines.join('\n') + '\n';
+}
+
+/** One scorecard row, split into Indian and global meals and all of them. */
+function byRegion(
+  check: string,
+  rows: Row[],
+  value: (group: Row[]) => string,
+  target: string,
+): string {
+  const india = rows.filter((r) => !r.meal.global);
+  const global = rows.filter((r) => r.meal.global);
+  return `| ${check} | ${value(india)} | ${value(global)} | ${value(rows)} | ${target} |`;
 }
 
 function describe(r: Row): string {

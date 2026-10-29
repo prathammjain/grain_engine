@@ -33,6 +33,54 @@ food and know what's in it.**
 It is now held to a professional standard, because this audience will notice and
 pay for the difference.
 
+## Going global (decided 2026-10-29)
+
+Grain is for people who train, everywhere, not only in India. The audience was
+already narrowed to athletes and serious lifters, so the market was never "every
+Indian who counts calories"; it is "everyone who weighs their chicken", and
+those people are in Mumbai, London and Austin alike. Indian food stays a
+strength, because no tracker handles it well, but it is no longer the boundary.
+
+What changes in the plan:
+
+1. **The practice set covers both.** 53 Indian meals and 28 global ones
+   (weighed staples, home and cafe food, and chains: McDonald's, Chipotle,
+   Starbucks, ramen, poke, pad thai, fish and chips). They are scored
+   separately and both must meet the success criteria; a good global score
+   must not hide a bad Indian one, or the other way round.
+2. **Food data (step 3) gets global sources.** USDA FoodData Central is the
+   backbone: FNDDS for dishes as eaten, with real portion weights ("1 slice",
+   "1 cup"); Foundation and SR Legacy for ingredients; Branded Foods for US
+   packaged food. All public domain. IFCT and the Indian dish table stay for
+   India. UK CoFID (Open Government Licence) covers British foods. Open Food
+   Facts covers packaged food and barcodes worldwide, but its ODbL licence is
+   share alike: a database built from it may have to be shared on the same
+   terms, so it is used for lookups, not merged into ours, until that is
+   settled.
+3. **Chains and brands become a third kind of food,** next to ingredient and
+   dish. "Big Mac" looks up McDonald's own numbers, not a generic burger. The
+   first list is the chains athletes actually use, from their published
+   nutrition, checked by hand.
+4. **Defaults depend on where the user is.** "Milk", "a cup", "a slice of
+   bread" and "rice" mean different things in Indore and in Ohio: toned milk
+   against 2%, a 250 ml cup against 240 ml. The profile gets a country, and
+   the engine uses it for every unstated default, and says which it used.
+5. **Lookup has to cope with every language people type in.** Embedding search
+   (pgvector) over food names and aliases, so "pollo asado", "do roti" and
+   "döner" all find the right row. An exact staple match still beats a fuzzy
+   one.
+6. **Units.** Grams and ml stay the base. Ounces, pounds, cups and fluid
+   ounces are parsed by the model and converted in code, like spoons and
+   katoris today.
+
+What does not change: arithmetic in code, an honest confidence signal, never
+silently wrong, and nothing ships unscored.
+
+Order: India, the US and the UK first (English speaking, athlete heavy,
+paying markets), then the rest of Europe. The app side (units on screen, the
+roast's Hinglish only for Indian users) follows the engine, not the other way
+round.
+
 ## Goals
 
 1. Be measurably more accurate than ChatGPT on the meals this audience actually

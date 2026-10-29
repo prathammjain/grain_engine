@@ -28,6 +28,9 @@ export interface Meal {
   sameAs?: string;
   /** A meal the engine has got wrong before, or the design names. */
   known?: true;
+  /** A meal from outside India. Scored separately so neither side hides
+   *  the other. */
+  global?: true;
   note?: string;
 }
 
@@ -342,5 +345,206 @@ export const MEALS: Meal[] = [
       { food: 'sugar', measure: 'tsp', count: 1 },
     ],
     note: 'Tea leaves add nothing that counts.',
+  },
+
+  // ---- Global: weighed (added 2026-10-29) -----------------------------------------
+  {
+    id: 'g01',
+    global: true,
+    text: '150g grilled salmon',
+    items: [{ food: 'salmon_cooked', grams: 150 }],
+  },
+  {
+    id: 'g02',
+    global: true,
+    text: '200g salmon and 150g cooked quinoa',
+    items: [
+      { food: 'salmon_cooked', grams: 200 },
+      { food: 'quinoa_cooked', grams: 150 },
+    ],
+  },
+  {
+    id: 'g03',
+    global: true,
+    text: '120g tuna in water with 1 tbsp olive oil',
+    items: [
+      { food: 'tuna_canned_water', grams: 120 },
+      { food: 'olive_oil', measure: 'tbsp', count: 1 },
+    ],
+  },
+  {
+    id: 'g04',
+    global: true,
+    text: '100g cooked spaghetti',
+    items: [{ food: 'pasta_cooked', grams: 100 }],
+  },
+  {
+    id: 'g05',
+    global: true,
+    text: '1 cup whole milk',
+    items: [{ food: 'milk_whole', measure: 'cup', count: 1 }],
+    note: 'A US cup, 244 g.',
+  },
+  {
+    id: 'g06',
+    global: true,
+    text: '200g chicken breast with 200g broccoli',
+    items: [
+      { food: 'chicken_breast_cooked', grams: 200 },
+      { food: 'broccoli_cooked', grams: 200 },
+    ],
+  },
+  {
+    id: 'g07',
+    global: true,
+    text: '150g firm tofu stir fried in 1 tbsp oil',
+    items: [
+      { food: 'tofu_firm', grams: 150 },
+      { food: 'oil', measure: 'tbsp', count: 1 },
+    ],
+  },
+  {
+    id: 'g08',
+    global: true,
+    text: '1 cup blueberries',
+    items: [{ food: 'blueberries', measure: 'cup', count: 1 }],
+  },
+  {
+    id: 'g09',
+    global: true,
+    text: '200g 2% cottage cheese',
+    items: [{ food: 'cottage_cheese_2pct', grams: 200 }],
+  },
+  {
+    id: 'g10',
+    global: true,
+    text: 'overnight oats: 50g oats, 150 ml whole milk, 1 tbsp chia seeds',
+    items: [
+      { food: 'oats_dry', grams: 50 },
+      { food: 'milk_whole', grams: 150 },
+      { food: 'chia_seeds', measure: 'tbsp', count: 1 },
+    ],
+  },
+
+  // ---- Global: counted, home and cafe --------------------------------------------
+  {
+    id: 'g11',
+    global: true,
+    text: '2 slices whole wheat toast with 2 tbsp peanut butter',
+    items: [
+      { food: 'bread_whole_wheat', measure: 'slice', count: 2 },
+      { food: 'peanut_butter', measure: 'tbsp', count: 2 },
+    ],
+  },
+  {
+    id: 'g12',
+    global: true,
+    text: 'avocado toast, 1 slice sourdough with half an avocado',
+    items: [
+      { food: 'bread_sourdough', measure: 'slice', count: 1 },
+      { food: 'avocado', measure: 'half', count: 1 },
+    ],
+  },
+  {
+    id: 'g13',
+    global: true,
+    text: '3 scrambled eggs with 1 tbsp butter',
+    items: [
+      { food: 'egg_whole_raw', measure: 'egg', count: 3 },
+      { food: 'butter', measure: 'tbsp', count: 1 },
+    ],
+  },
+  { id: 'g14', global: true, text: 'a butter croissant', items: [{ dish: 'croissant', count: 1 }] },
+  {
+    id: 'g15',
+    global: true,
+    text: 'bagel with cream cheese',
+    items: [{ dish: 'bagel_cream_cheese', count: 1 }],
+  },
+
+  // ---- Global: chains and restaurants -----------------------------------------------
+  {
+    id: 'g16',
+    global: true,
+    text: 'big mac and medium fries',
+    items: [{ dish: 'big_mac_medium_fries', count: 1 }],
+  },
+  {
+    id: 'g17',
+    global: true,
+    text: 'chipotle chicken burrito with white rice, black beans, salsa and cheese',
+    items: [{ dish: 'chipotle_chicken_burrito', count: 1 }],
+  },
+  {
+    id: 'g18',
+    global: true,
+    text: 'grande latte from starbucks',
+    items: [{ dish: 'starbucks_grande_latte', count: 1 }],
+    note: 'Starbucks makes it with 2% milk unless asked.',
+  },
+  {
+    id: 'g19',
+    global: true,
+    text: '2 slices of margherita pizza',
+    items: [{ dish: 'margherita_pizza_slice', count: 2 }],
+  },
+  {
+    id: 'g20',
+    global: true,
+    text: 'a plate of spaghetti bolognese',
+    items: [{ dish: 'spaghetti_bolognese', count: 1 }],
+  },
+  {
+    id: 'g21',
+    global: true,
+    text: 'chicken caesar salad',
+    items: [{ dish: 'chicken_caesar_salad', count: 1 }],
+  },
+  {
+    id: 'g22',
+    global: true,
+    text: '8 piece california roll',
+    items: [{ dish: 'california_roll_8', count: 1 }],
+  },
+  {
+    id: 'g23',
+    global: true,
+    text: 'chicken pad thai',
+    items: [{ dish: 'chicken_pad_thai', count: 1 }],
+  },
+  {
+    id: 'g24',
+    global: true,
+    text: 'chicken shawarma wrap',
+    items: [{ dish: 'chicken_shawarma_wrap', count: 1 }],
+  },
+  {
+    id: 'g25',
+    global: true,
+    text: 'a bowl of tonkotsu ramen',
+    items: [{ dish: 'tonkotsu_ramen', count: 1 }],
+  },
+  {
+    id: 'g26',
+    global: true,
+    text: 'fish and chips',
+    items: [{ dish: 'fish_and_chips', count: 1 }],
+  },
+  {
+    id: 'g27',
+    global: true,
+    text: 'salmon poke bowl',
+    items: [{ dish: 'salmon_poke_bowl', count: 1 }],
+  },
+  {
+    id: 'g28',
+    global: true,
+    text: 'protein shake: 1 scoop whey, 1 banana, 1 tbsp peanut butter and 250 ml whole milk',
+    items: [
+      { dish: 'whey_scoop', count: 1 },
+      { food: 'banana', measure: 'banana', count: 1 },
+      { food: 'peanut_butter', measure: 'tbsp', count: 1 },
+      { food: 'milk_whole', grams: 250 },
+    ],
   },
 ];
