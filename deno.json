@@ -1,0 +1,8 @@
+{
+  "tasks": {
+    "score": "deno run --allow-net --allow-env --allow-read --allow-write scorer/score.ts",
+    "test": "deno test scorer/",
+    "check": "deno check scorer/ practice-set/"
+  },
+  "fmt": { "singleQuote": true, "lineWidth": 100 }
+}

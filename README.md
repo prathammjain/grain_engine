@@ -27,12 +27,44 @@ release.
 | Run log                          | Live. Every Match is saved with each stage's output, tokens and time (`engine_runs`)                                                    |
 | User corrections                 | Live. What a user logs after editing is saved next to the engine's answer (`engine_corrections`)                                        |
 | Engine switch                    | Live, off. Testers or a rollout share can be given a beta model, with a daily cap (`engine_settings`, `engine_testers`)                 |
-| Practice set and scorer          | Week 2                                                                                                                                  |
+| Practice set and scorer          | Built 2026-10-29: 53 meals, scorer runs the live engine. First baseline score next |
 | Playground                       | Weeks 3 and 4                                                                                                                           |
 | Own food database and lookup lab | Week 5 onwards                                                                                                                          |
 
 The full plan, goals, success criteria and constraints are in
 [docs/engine-v2-design.md](docs/engine-v2-design.md).
+
+## Scoring the engine
+
+The practice set is in `practice-set/`. `foods.ts` holds reference values per
+100 g, each with its source (a USDA food id, an IFCT code or a pack label), and
+`meals.ts` holds 53 meals typed the way people type them, with what was really
+eaten. Correct answers are computed from those two files by
+`scorer/expected.ts`, never typed in by hand, so a wrong reference value is
+fixed once and every meal using it follows.
+
+The scorer runs the live engine's own code from
+`../deficit/supabase/functions/food/` in this process, so the score is for
+exactly what users get. Sign in is faked and the cache and run log are switched
+off: every meal is worked out fresh and nothing lands in production tables.
+Groq and USDA are called for real.
+
+Once: keep this folder next to `deficit`, and create `.env` here (see
+`.env.example`) with `GROQ_API_KEY` and `USDA_API_KEY`. Deno runs through npx,
+so there is nothing to install.
+
+```bash
+npx deno task score --limit 10    # a quick look
+npx deno task score               # every meal
+npx deno task score --only d01,w07
+npx deno task test                # the scoring rules' own tests
+```
+
+The scorecard is written to `results/` as Markdown and JSON, named by date.
+Commit them: the history of scores lives in the repo.
+
+Each meal uses roughly 3,000 Groq tokens, about 160,000 for a full run. On
+Groq's free tier that comes out of the same daily allowance as the live app.
 
 ## How the engine works today
 

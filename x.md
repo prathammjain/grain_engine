@@ -109,3 +109,42 @@ The landing page is done. For the next one to two weeks the work is the
 engine: a practice set of real meals with correct answers, then a scorer, then
 a bake-off of stronger models. The app only gets bug fixes and what the engine
 needs.
+
+## 2026-10-29
+
+### A practice set and a scorer
+
+53 meals, typed the way people type them: 30 weighed ("200g chicken breast",
+"1 tbsp ghee"), held to 5%, and 23 counted ("2 roti and 1 katori dal tadka",
+"3 idli with sambar"), held to a range. It includes the soya chunk meal, the
+milk with sugar and coffee, the tablespoon of ghee, the first recorded meal
+(paneer with a quarter tablespoon of ghee), Hinglish ("do roti ek katori dal"),
+and rephrasings that must give the same answer ("200g", "200 gm", "200 grams").
+
+No correct answer is typed in. Each meal lists what was eaten, and the answer
+is computed from a reference table where every row names its source: a USDA
+food id, an IFCT code or a pack label. Nine rows are marked for the owner to
+check against the source or a label before the set gates any release.
+
+Decisions made along the way:
+
+- Chicken breast uses USDA, not IFCT. IFCT puts skinless breast at 9 g of fat
+  per 100 g, which no other source agrees with for a lean cut. To be settled
+  with a pack label.
+- "Milk" with no type accepts anything from toned milk to whole cow milk.
+  "Toned milk" is worked out from the FSSAI standard (3% fat, 8.5% SNF).
+- A level and a heaped tablespoon of besan are both right (6 to 10 g).
+- How a meal is judged: the sum of its items' accepted ranges, widened by 5%,
+  with 1 g of slack on protein so a spoon of ghee isn't failed on a fraction
+  of a gram. Item by item scoring needs the engine's items matched to ours
+  and comes later.
+
+The scorer runs the live engine's own code, not a copy, with sign in faked and
+the cache and run log switched off. So the score is for exactly what users get,
+and an eval run never pollutes `engine_runs`. A dry run with Groq and USDA
+faked proved the plumbing end to end; the scoring rules have their own tests,
+including that ChatGPT's 319 kcal for the soya chunk meal passes and the old
+engine's 733 fails as a 2x miss.
+
+Cost: about 3,000 Groq tokens a meal, so roughly 160,000 for a full run. On
+Groq's free tier that is most of a day's allowance, shared with the live app.
