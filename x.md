@@ -123,7 +123,7 @@ and rephrasings that must give the same answer ("200g", "200 gm", "200 grams").
 
 No correct answer is typed in. Each meal lists what was eaten, and the answer
 is computed from a reference table where every row names its source: a USDA
-food id, an IFCT code or a pack label. Nine rows are marked for the owner to
+food id, an IFCT code or a pack label. Ten rows are marked for the owner to
 check against the source or a label before the set gates any release.
 
 Decisions made along the way:
