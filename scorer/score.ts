@@ -24,6 +24,7 @@ import {
   median,
   percentile,
   type Verdict,
+  wilson,
 } from './expected.ts';
 
 const DEFAULT_ENGINE = '../deficit/supabase/functions/food/index.ts';
@@ -69,8 +70,16 @@ function loadDotEnv() {
 
 const r0 = (n: number) => Math.round(n);
 const pct = (n: number | null) => (n == null ? 'n/a' : `${(n * 100).toFixed(1)}%`);
-const share = (rows: Row[], f: (r: Row) => boolean) =>
-  rows.length ? `${rows.filter(f).length} of ${rows.length}` : 'none';
+/** "27 of 30 (74 to 97%)": the count and its 95% Wilson interval. */
+const share = (rows: Row[], f: (r: Row) => boolean) => {
+  if (!rows.length) return 'none';
+  const k = rows.filter(f).length;
+  const [lo, hi] = wilson(k, rows.length);
+  return `${k} of ${rows.length} (${r0(lo * 100)} to ${r0(hi * 100)}%)`;
+};
+/** A signed share in words, so the scorecard needs no minus signs. */
+const signed = (n: number | null) =>
+  n == null ? 'n/a' : `${(Math.abs(n) * 100).toFixed(1)}% ${n < 0 ? 'under' : 'over'}`;
 
 export async function main() {
   loadDotEnv();
@@ -224,11 +233,20 @@ function scorecard(rows: Row[], model: string, enginePath: string, waited: numbe
       (g) => pct(median(g.map((r) => r.protein.error))),
       'below ChatGPT',
     ),
+    byRegion(
+      'Median signed calorie error',
+      ok,
+      (g) => signed(median(g.map((r) => (r.got.kcal - r.want.kcal.mid) / r.want.kcal.mid))),
+      'near zero',
+    ),
     `| Rephrasings that changed the answer | | | ${pairs.length} | 0 |`,
     `| Time per meal, median / slowest 5% | | | ${((median(ms) ?? 0) / 1000).toFixed(1)} s / ${
       ((percentile(ms, 95) ?? 0) / 1000).toFixed(1)
     } s | under ${TARGET_MS / 1000} s |`,
     `| Groq tokens per meal, median | | | ${r0(median(ok.map((r) => r.got.tokens)) ?? 0)} | |`,
+    '',
+    'Pass rates carry a 95% interval: with this few meals a rate is a range, not a point. ' +
+    'Compare two engines meal by meal, not by these totals.',
     '',
   ];
 
@@ -274,6 +292,18 @@ function scorecard(rows: Row[], model: string, enginePath: string, waited: numbe
     lines.push('');
   }
 
+  const failed = ok.filter((r) => !r.kcal.pass || !r.protein.pass);
+  if (failed.length) {
+    lines.push(
+      '## What happened in each failed meal',
+      '',
+      'For error analysis (docs/engine_review.md, item 8): note the first thing that went ' +
+        'wrong in each meal, group the notes, count the groups, fix the biggest.',
+      '',
+    );
+    for (const r of failed) lines.push(...explain(r));
+  }
+
   lines.push(
     '## Every meal',
     '',
@@ -308,6 +338,55 @@ function byRegion(
   const india = rows.filter((r) => !r.meal.global);
   const global = rows.filter((r) => r.meal.global);
   return `| ${check} | ${value(india)} | ${value(global)} | ${value(rows)} | ${target} |`;
+}
+
+// deno-lint-ignore no-explicit-any
+type Json = any;
+
+/** One failed meal as the engine worked it: how the meal was split, what each
+ *  food was looked up as, the candidates the judge saw, and what it chose. */
+function explain(r: Row): string[] {
+  const lines = [`### ${r.meal.id} "${r.meal.text}"`, '', `${describe(r)}.`, ''];
+  const calls = r.got.trace?.calls ?? [];
+  if (!calls.length) {
+    lines.push('No trace for this meal: the answer was reused from an older run.', '');
+    return lines;
+  }
+  const splitOut = calls.find((c) => c.stage === 'split')?.output as Json;
+  const judge = calls.find((c) => c.stage === 'judge');
+  const split: Json[] = Array.isArray(splitOut?.items) ? splitOut.items : [];
+  const shown: Json[] = Array.isArray(judge?.input) ? (judge.input as Json[]) : [];
+  const decisions: Json[] = Array.isArray((judge?.output as Json)?.decisions)
+    ? (judge!.output as Json).decisions
+    : [];
+  if (!split.length) lines.push(`The split returned no foods: ${JSON.stringify(splitOut)}`);
+  split.forEach((s, i) => {
+    const amount = s?.grams != null ? `${s.grams} g stated` : 'no amount stated';
+    const cands: Json[] = Array.isArray(shown[i]?.candidates) ? shown[i].candidates : [];
+    const top = cands
+      .slice(0, 4)
+      .map((c) => `${c.name} (${c.source}, ${c.serving}, ${c.kcal} kcal)`)
+      .join('; ');
+    const d = decisions.find((x) => x?.index === i) ?? decisions[i];
+    let choice = 'the judge returned no decision';
+    if (d) {
+      const picked = d.chosen >= 0 ? cands[d.chosen] : undefined;
+      choice = picked
+        ? `chose ${picked.name}, ${d.quantity} x ${picked.serving}`
+        : `no candidate fitted, so its own estimate: ${d.estimate?.name ?? '?'}, ` +
+          `${d.estimate?.serving ?? '?'}, ${d.estimate?.kcal ?? '?'} kcal`;
+      choice += `; its cross check said ${d.aiEstimateKcal} kcal; portion ${d.portionCertainty}`;
+      if (d.reason) choice += `; "${d.reason}"`;
+    }
+    lines.push(
+      `${i + 1}. **${s?.name}**, ${amount}, looked up as "${s?.query}". ` +
+        `${cands.length} candidates${top ? `, first: ${top}` : ''}. Then ${choice}.`,
+    );
+  });
+  const u = r.got.trace?.usda;
+  if (u?.failed) lines.push('', `USDA failed on ${u.failed} of ${u.calls} searches.`);
+  lines.push('');
+  return lines;
 }
 
 function describe(r: Row): string {

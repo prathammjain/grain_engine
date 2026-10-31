@@ -182,3 +182,29 @@ with the live app. So the scorer can now resume: `deno task resume` takes the
 newest saved run, reuses every answer without an error and only runs the rest.
 Reused answers are judged again against the current practice set, so fixing a
 reference value never needs a paid rerun.
+
+### A full review, and a scorer that shows its work
+
+Read every file of the engine, the practice set and the app code that feeds
+it, and checked each weakness against current practice and research. 38
+shortcomings, each with its fix and an order to do them in, are in
+docs/engine_review.md. The ones that matter most:
+
+* On Groq's free tier the whole app gets about 66 new meals a day. Paid, a
+  meal costs under a tenth of a US cent and a full practice run about 6 cents.
+* The engine's own search returns "Betel leaves, big" for a Big Mac, through
+  the word big, and puts chicken biryani ahead of chicken breast.
+* The model still turns cups and spoons into grams from memory. Code should,
+  from a weight per measure for each food, the way FNDDS and Nutritionix do.
+* A weight the user states is ignored when the matched food is a home serving
+  such as "1 katori (150g)".
+* Confidence is the model agreeing with itself, and nobody has measured how
+  often "high" is right.
+* 27 reference rows still need checking, and 27 of 30 weighed meals passing
+  could mean anything from 74% to 97%: the set is too small to see small wins.
+
+The scorer now keeps each meal's trace (the split, the candidates the judge
+saw, its decision) and prints it under every failed meal, so the first
+baseline goes straight into error analysis: read the failures, name the kinds,
+count them, fix the biggest. Every pass rate carries its 95% interval, and a
+signed calorie error shows whether the engine leans over or under.

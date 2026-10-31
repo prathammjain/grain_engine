@@ -24,6 +24,23 @@ export interface EngineItem {
   confidence?: string;
 }
 
+/** One model call inside a Match, in the order the engine made them. */
+export interface ModelCall {
+  stage: 'split' | 'judge';
+  ms: number;
+  tokens: number;
+  /** For the judge: each food with the candidates it was shown. */
+  input?: unknown;
+  /** What the model answered, parsed. */
+  output: unknown;
+}
+
+/** How the engine reached its answer, for reading failures stage by stage. */
+export interface Trace {
+  calls: ModelCall[];
+  usda: { calls: number; failed: number };
+}
+
 export interface EngineAnswer {
   kcal: number;
   protein: number;
@@ -32,6 +49,7 @@ export interface EngineAnswer {
   ms: number;
   tokens: number;
   error?: string;
+  trace?: Trace;
 }
 
 export interface Engine {
@@ -57,6 +75,8 @@ export async function loadEngine(path: string): Promise<Engine> {
   let tokens = 0;
   let waited = 0;
   let dailyLimit = false;
+  let calls: ModelCall[] = [];
+  let usda = { calls: 0, failed: 0 };
   const realFetch = globalThis.fetch;
 
   globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -67,8 +87,18 @@ export async function loadEngine(path: string): Promise<Engine> {
         : new Response('[]');
     }
     const groq = url.includes('api.groq.com');
+    const isUsda = url.includes('api.nal.usda.gov');
+    if (isUsda) usda.calls++;
     for (let tries = 0;; tries++) {
-      const res = await realFetch(input, init);
+      const started = Date.now();
+      let res: Response;
+      try {
+        res = await realFetch(input, init);
+      } catch (e) {
+        if (isUsda) usda.failed++;
+        throw e;
+      }
+      if (isUsda && !res.ok) usda.failed++;
       if (groq && res.status === 429 && tries < 8) {
         const body = await res.clone().text();
         if (/per day|\(TPD\)|\(RPD\)/i.test(body)) {
@@ -82,7 +112,18 @@ export async function loadEngine(path: string): Promise<Engine> {
       }
       if (groq && res.ok) {
         const data = await res.clone().json().catch(() => null);
-        tokens += Number(data?.usage?.total_tokens) || 0;
+        const used = Number(data?.usage?.total_tokens) || 0;
+        tokens += used;
+        // A Match makes two model calls: the split, then the judge.
+        if (url.includes('/chat/completions')) {
+          calls.push({
+            stage: calls.length === 0 ? 'split' : 'judge',
+            ms: Date.now() - started,
+            tokens: used,
+            input: judgeItems(init?.body),
+            output: parseJson(data?.choices?.[0]?.message?.content),
+          });
+        }
       }
       return res;
     }
@@ -103,6 +144,8 @@ export async function loadEngine(path: string): Promise<Engine> {
     waited: () => waited,
     async parse(text: string): Promise<EngineAnswer> {
       tokens = 0;
+      calls = [];
+      usda = { calls: 0, failed: 0 };
       const started = Date.now();
       const res = await serve(
         new Request(`${FAKE_SUPABASE}/functions/v1/food`, {
@@ -124,6 +167,7 @@ export async function loadEngine(path: string): Promise<Engine> {
           ms,
           tokens,
           error: String(data.error ?? `status ${res.status}`),
+          trace: { calls, usda },
         };
       }
       return {
@@ -142,7 +186,31 @@ export async function loadEngine(path: string): Promise<Engine> {
         note: data.note,
         ms,
         tokens,
+        trace: { calls, usda },
       };
     },
   };
+}
+
+/** A model's JSON answer, parsed; the raw text when it is not JSON. */
+function parseJson(text: unknown): unknown {
+  if (typeof text !== 'string') return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** The foods and candidates the judge was shown, read from the end of its
+ *  prompt. Undefined for the split, whose prompt has no item list. */
+function judgeItems(body: unknown): unknown {
+  if (typeof body !== 'string') return undefined;
+  try {
+    const prompt: string = JSON.parse(body)?.messages?.at(-1)?.content ?? '';
+    const at = prompt.lastIndexOf('Items: ');
+    return at >= 0 ? JSON.parse(prompt.slice(at + 'Items: '.length)) : undefined;
+  } catch {
+    return undefined;
+  }
 }

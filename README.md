@@ -33,6 +33,9 @@ release.
 
 The full plan, goals, success criteria and constraints are in
 [docs/engine-v2-design.md](docs/engine-v2-design.md).
+A full review of the engine, with every shortcoming found on 31 October 2026, the
+best practice for each and a ranked plan, is in
+[docs/engine_review.md](docs/engine_review.md).
 
 ## Scoring the engine
 
@@ -62,7 +65,10 @@ npx deno task test                # the scoring rules' own tests
 ```
 
 The scorecard is written to `results/` as Markdown and JSON, named by date.
-Commit them: the history of scores lives in the repo.
+Every pass rate carries its 95% interval, and under each failed meal the
+scorecard prints what the engine did: how it split the meal, the candidates the
+judge saw and what it chose. Read those first (error analysis). Commit the
+results: the history of scores lives in the repo.
 
 Each meal uses roughly 3,000 Groq tokens, about 250,000 for a full run. On
 Groq's free tier that comes out of the same daily allowance as the live app.

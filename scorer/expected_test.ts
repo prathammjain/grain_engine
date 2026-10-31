@@ -1,5 +1,5 @@
 import { MEALS } from '../practice-set/meals.ts';
-import { expected, judgeKcal, judgeProtein } from './expected.ts';
+import { expected, judgeKcal, judgeProtein, wilson } from './expected.ts';
 
 // No test library: three small asserts keep the repo free of dependencies.
 function assert(ok: unknown, msg = 'assertion failed'): asserts ok {
@@ -79,4 +79,13 @@ Deno.test('global meals: a cup is a stated amount, chains use their published nu
   const burrito = expected(meal('g17'));
   assert(judgeKcal(975, burrito.kcal).pass, 'the sum of Chipotle items should pass');
   assert(MEALS.filter((m) => m.global).length >= 25);
+});
+
+Deno.test('a pass rate on a few dozen meals is a wide range', () => {
+  const [lo, hi] = wilson(27, 30);
+  assertAlmostEquals(lo, 0.744, 0.002);
+  assertAlmostEquals(hi, 0.965, 0.002);
+  assertEquals(wilson(0, 0), [0, 1]);
+  const [lo150, hi150] = wilson(135, 150);
+  assert(hi150 - lo150 < 0.1, '150 meals bring it to about plus or minus 5 points');
 });
