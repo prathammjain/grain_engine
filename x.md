@@ -171,3 +171,14 @@ What it means for the engine, before any code changes:
   2% in the US).
 - Open Food Facts would cover packaged food worldwide, but its licence is
   share alike, so it is only for lookups until that is settled.
+
+## 2026-10-31
+
+### The full run cannot finish in one free day
+
+81 meals at about 3,000 tokens each is roughly 240,000 Groq tokens, more than
+the free tier's daily allowance for gpt-oss-120b, and that allowance is shared
+with the live app. So the scorer can now resume: `deno task resume` takes the
+newest saved run, reuses every answer without an error and only runs the rest.
+Reused answers are judged again against the current practice set, so fixing a
+reference value never needs a paid rerun.

@@ -57,6 +57,7 @@ so there is nothing to install.
 npx deno task score --limit 10    # a quick look
 npx deno task score               # every meal
 npx deno task score --only d01,w07
+npx deno task resume              # carry on the newest stopped run
 npx deno task test                # the scoring rules' own tests
 ```
 

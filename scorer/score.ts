@@ -4,6 +4,13 @@
 //   deno task score --only w01,d01         some meals
 //   deno task score --limit 10             the first 10
 //   deno task score --engine path/to/index.ts --label my-change
+//   deno task score --resume results/<file>.json
+//   deno task resume                       the same, from the newest saved run
+//
+// --resume reuses every answer in that file that has no error and only runs
+// the rest, so a run stopped by Groq's daily limit carries on the next day
+// without paying for the same meals twice. Reused answers are judged again
+// against today's practice set, so a fixed reference value still counts.
 //
 // Writes results/<date>-<label>.json (every answer) and .md (the scorecard).
 
@@ -42,6 +49,7 @@ function args() {
     only: get('--only')?.split(',').map((s) => s.trim()),
     limit: get('--limit') ? Number(get('--limit')) : undefined,
     label: get('--label'),
+    resume: get('--resume'),
   };
 }
 
@@ -79,10 +87,28 @@ export async function main() {
       "same daily allowance as the live app, so a full run can use most of a day's.\n",
   );
 
+  const done = new Map<string, EngineAnswer>();
+  if (opt.resume === 'latest') {
+    const files = [...Deno.readDirSync('results')]
+      .map((e) => e.name)
+      .filter((n) => n.endsWith('.json'))
+      .sort();
+    if (!files.length) throw new Error('No saved run in results/ to resume.');
+    opt.resume = `results/${files[files.length - 1]}`;
+  }
+  if (opt.resume) {
+    const saved = JSON.parse(await Deno.readTextFile(opt.resume)) as {
+      id: string;
+      engine: EngineAnswer;
+    }[];
+    for (const s of saved) if (!s.engine.error) done.set(s.id, s.engine);
+    console.log(`Reusing ${done.size} answers from ${opt.resume}.\n`);
+  }
+
   const engine = await loadEngine(opt.engine);
   const rows: Row[] = [];
   for (const meal of meals) {
-    const got = await engine.parse(meal.text);
+    const got = done.get(meal.id) ?? (await engine.parse(meal.text));
     const want = expected(meal);
     const row: Row = {
       meal,
