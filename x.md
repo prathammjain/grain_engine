@@ -208,3 +208,33 @@ saw, its decision) and prints it under every failed meal, so the first
 baseline goes straight into error analysis: read the failures, name the kinds,
 count them, fix the biggest. Every pass rate carries its 95% interval, and a
 signed calorie error shows whether the engine leans over or under.
+
+## 2026-11-12
+
+### Faster Matches, same answers
+
+Timed against fakes with real delays, an uncached Match is a line of waits:
+checking sign in, reading the cache, the split, USDA, the judge, writing
+the cache. USDA alone is about 2 seconds from India. Changes:
+
+* USDA answers are remembered for 30 days, in memory and in food_cache,
+  keyed on a hash of the exact query. The meal text is often new while its
+  foods are not ("cooked white rice"), so a Match whose foods were seen
+  before skips USDA: about 2 seconds faster. The stored answer and USDA are
+  asked at the same time, so a new food waits no longer than before.
+  "USDA unavailable" is never remembered, and a search hanging past 8
+  seconds now counts as unavailable instead of holding the meal.
+* A token Auth accepted is remembered on the instance for up to five
+  minutes, never past its expiry. A meal makes up to three calls with it.
+  Trade-off: a token revoked by signing out still reaches the engine for
+  those minutes.
+* Sign in, reading the request and the engine settings run together, and
+  the meal cache is written after the reply.
+
+Proof: the live engine code, served locally with Groq, USDA and Supabase
+faked, gave byte for byte the same answers, run rows and cache keys as
+before on the same meals, including USDA down, no database match, AI and
+database disagreeing, repeats, and the scorer's mode with no service role.
+Sign in checks for that run fell from 14 to 3. Model calls and prompts are
+untouched, so the practice set score can't move. The new code is in
+caches.ts, unit tested from the app's jest. Not deployed yet.
