@@ -238,3 +238,98 @@ database disagreeing, repeats, and the scorer's mode with no service role.
 Sign in checks for that run fell from 14 to 3. Model calls and prompts are
 untouched, so the practice set score can't move. The new code is in
 caches.ts, unit tested from the app's jest. Not deployed yet.
+
+### Lookup lab: the search today against keyword and typo search in Postgres
+
+Owner's question: would hybrid (vector) search make the engine better, and
+is it worth any cost under 500 users? Measured first, on nothing live.
+
+* `lab/` scores the engine's search as it runs today (read from the live
+  engine in deficit at run time, not copied) against a candidate: the same
+  614 rows in Postgres (PGlite, in process), found by full text search and
+  trigram similarity merged with reciprocal rank fusion. 851 lookups written
+  by hand from the two tables (dishes, English ingredients, Indian names),
+  each again with one typo, plus every alias the tables carry. No model
+  calls, nothing hosted. `cd lab && npm install && npm run lab`.
+* Result (results/lookup-lab-2026-11-12.md): the right food reaches the
+  judge's shortlist for 59% of lookups today and 75% with the candidate;
+  71% to 79% without typos; ingredients 76% to 88%; typos 35% to 65%. It is
+  shown first 40% today, 58% with the candidate. 149 lookups fixed, 12
+  broken (a dish named inside a longer phrase, "whole wheat roti", loses to
+  the grain).
+* Time: 0.16 ms a lookup today, 2.6 ms in PGlite. Either is nothing next to
+  a model call or USDA, so time doesn't decide this.
+* 203 lookups are missed by both, nearly all vocabulary: the tables say
+  Ground nut, Linseeds, Gingelly seeds, Prawns, Bajra, Ragi; people type
+  peanuts, flaxseed, sesame, shrimp, pearl millet, finger millet, and Hindi
+  names (palak, haldi, badam) have no alias at all. No search method finds
+  a word the data doesn't hold; aliases do, for free.
+* Vectors were not tested: the embedding model can't be downloaded here
+  (Hugging Face is blocked from both machines). They would help English
+  synonyms, not Hindi names, which the design already sends to the alias
+  table.
+* Caveats: the split model may already fix some typos and translate some
+  Hindi before the search, so the typo gain overstates the real one; the
+  lookups were written by one person. Only an end to end run settles
+  whether better shortlists give better answers.
+
+## 2026-11-14
+
+### Soya chunks, paneer, and a search that knows a food from a dish
+
+Live miss: "100 grams soya chunks with 1 potato, with 1 mid plate curd" came
+back as 1 katori of soya chunk curry, 196 kcal and 12 g protein. 100 g of dry
+chunks is 345 kcal and 52 g. Plain paneer was listed after Paneer Butter
+Masala and Paneer Tikka. Both were known (the soya chunk meal was the v2
+plan's starting point; review items 16, 20, 22 and 25) and none was built.
+Stage by stage:
+
+* The dish table had no dry soya chunks, and the curry carried the aliases
+  "soya chunk", "nutrela" and "meal maker", so every soya chunks lookup found
+  the curry.
+* The search scored exact name, then prefix, then substring, so every dish
+  holding the word tied with the plain food, and dish rows were listed before
+  IFCT rows. Models lean towards what comes first.
+* The judge never saw the weight. It got "soya chunks", picked the curry, and
+  made its cross check for a guess.
+* A stated weight was ignored for home servings that name their grams: 100 g
+  against "1 katori (120g)" logged one katori.
+
+Changes, in the engine in deficit:
+
+* Soya Chunks (dry), per 100 g from the Nutrela label (345 kcal, 52 g
+  protein, 33 g carbs, 0.5 g fat), with the soya aliases moved to it. Egg
+  curry got "anda curry", and IFCT's rice flakes "flattened rice".
+* One search for both tables (search.ts). A row that is the food itself beats
+  a dish built on it, which beats a row that only shares a word. Plurals, word
+  order, Hindi joiners, amounts and one typo in a longer word don't matter; an
+  exact word beats a near one. Each table is searched with both the food's
+  name and the split's query. Dish and IFCT rows are shown together, most
+  relevant first, and rows that only share a word are dropped when a row
+  covers the whole food.
+* The judge sees statedGrams and is told a plain ingredient is never a dish
+  cooked from it.
+* The weight is honoured for any serving that names its grams.
+* Engine version v6, so nothing cached under v5, today's miss included, is
+  served again.
+
+Measured offline in the lookup lab, 858 lookups
+(results/lookup-lab-2026-11-14.md):
+
+| | Before | Now | Postgres search |
+| --- | ---: | ---: | ---: |
+| Right food on the judge's shortlist | 59% | 78% | 75% |
+| Right food shown first | 40% | 70% | 58% |
+| Ingredients shown first | 42% | 76% | 70% |
+| Dishes shown first | 78% | 90% | 78% |
+| Lookups with a typo, on the shortlist | 35% | 72% | 65% |
+
+No lookup left the shortlist; three moved from first to second. About 0.6 ms
+a lookup, free, no database. So the Postgres search from 12 November is not
+needed: plain code over the same rows now matches or beats it on every line
+but one, ingredients on the shortlist (86% against 88%).
+
+A whole Match ran through the engine with Groq, USDA and Supabase faked: the
+judge saw the dry chunks first with statedGrams 100, and the app got 345 kcal
+and 52 g. The full practice set with real Groq calls has not been run yet,
+and nothing is deployed.

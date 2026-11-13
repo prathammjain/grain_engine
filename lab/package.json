@@ -1,0 +1,11 @@
+{
+  "name": "grain-lookup-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lab": "node --experimental-strip-types --no-warnings run.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.3.7"
+  }
+}
