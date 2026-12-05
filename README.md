@@ -1,5 +1,7 @@
 <div align="center">
 
+![Grain Engine project banner](assets/project-banner.svg)
+
 # GRAIN ENGINE
 
 ### Applied AI for meal understanding and nutrition estimation
